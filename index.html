@@ -128,6 +128,32 @@
             border-radius: 6px; cursor: pointer; margin-left: 6px;
         }
         .inv-sell-btn:hover { background: #d35400; }
+        .inv-use-btn {
+            background: #27ae60; border: none; color: #fff; font-size: 11px; padding: 3px 8px;
+            border-radius: 6px; cursor: pointer; margin-left: 6px;
+        }
+        .inv-use-btn:hover { background: #219150; }
+        .inv-equip-btn {
+            background: #8e44ad; border: none; color: #fff; font-size: 11px; padding: 3px 8px;
+            border-radius: 6px; cursor: pointer; margin-left: 6px;
+        }
+        .inv-equip-btn:hover { background: #732d91; }
+        .inv-tier-tag {
+            font-size: 10px; border: 1px solid; border-radius: 8px; padding: 0 5px; margin-left: 5px;
+        }
+
+        /* 武器裝備區面板 */
+        #equip-panel {
+            display: none; position: absolute; bottom: 110px; right: 25px; width: 240px; max-height: 340px;
+            overflow-y: auto; background: rgba(20,20,30,0.92); border: 2px solid #9b59b6; border-radius: 10px;
+            padding: 10px; z-index: 6;
+        }
+        #equip-panel h3 { font-size: 14px; color: #9b59b6; margin-bottom: 8px; text-align: center; }
+        .equip-current-box {
+            display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px;
+            border: 2px solid #bdc3c7; background: rgba(255,255,255,0.06);
+        }
+        .equip-current-info { flex: 1; }
 
         /* 存檔/讀檔按鈕與面板 */
         .btn-save {
@@ -177,6 +203,7 @@
         .stat-bar-fill { height: 100%; transition: width 0.2s ease; }
         .stat-bar-fill.hp { background: linear-gradient(90deg, #e74c3c, #ff7675); }
         .stat-bar-fill.mp { background: linear-gradient(90deg, #2980b9, #74b9ff); }
+        .stat-bar-fill.exp { background: linear-gradient(90deg, #e67e22, #f1c40f); }
         .stat-bar-num { font-size: 10px; width: 62px; text-align: right; color: #dfe6e9; }
 
         /* 角色屬性按鈕與面板 */
@@ -289,6 +316,12 @@
     <div id="game-ui">
         <div class="ui-line" id="ui-name" style="color:#55efc4;">玩家: 無名的旅人</div>
         <div class="ui-line" id="ui-job">職業: 劍士 ⚔️</div>
+        <div class="ui-line" id="ui-level" style="color:#f1c40f;">Lv.1</div>
+        <div class="stat-bar-row">
+            <span class="stat-bar-label" style="color:#f1c40f;">EXP</span>
+            <div class="stat-bar-track"><div class="stat-bar-fill exp" id="exp-bar-fill" style="width:0%;"></div></div>
+            <span class="stat-bar-num" id="exp-bar-num">0/100</span>
+        </div>
         <div class="stat-bar-row">
             <span class="stat-bar-label" style="color:#ff7675;">HP</span>
             <div class="stat-bar-track"><div class="stat-bar-fill hp" id="hp-bar-fill" style="width:100%;"></div></div>
@@ -326,6 +359,10 @@
             <span style="font-size:9px;">儲物袋</span>
             <span class="bag-count" id="bag-count">0</span>
         </button>
+        <button class="btn-bag" id="btn-equip-toggle">
+            <span style="font-size:22px;">⚔️</span>
+            <span style="font-size:9px;">裝備</span>
+        </button>
         <button class="btn-auto" id="btn-auto-toggle">
             <span style="font-size:18px;">AUTO</span>
             <span id="auto-txt" style="font-size:10px;">OFF</span>
@@ -345,6 +382,13 @@
         <div id="inventory-list"><div class="inv-empty">尚未取得任何物品</div></div>
     </div>
 
+    <div id="equip-panel">
+        <h3>⚔️ 武器裝備區</h3>
+        <div id="equip-current"><div class="inv-empty">目前空手，尚未裝備任何武器</div></div>
+        <div class="npc-section-title" style="margin-top:10px;">🎽 擁有武器（依稀有度分級）</div>
+        <div id="equip-list"><div class="inv-empty">儲物袋內尚無武器</div></div>
+    </div>
+
     <div id="save-panel">
         <h3>💾 存讀檔管理</h3>
         <button class="save-btn primary" id="btn-save-local">📥 儲存進度（本機）</button>
@@ -356,6 +400,12 @@
 
     <div id="stats-panel">
         <h3>📊 角色屬性</h3>
+        <div class="ui-line" id="stats-level" style="color:#f1c40f; text-align:center; margin-bottom:4px;">Lv.1</div>
+        <div class="stat-bar-row">
+            <span class="stat-bar-label" style="color:#f1c40f;">EXP</span>
+            <div class="stat-bar-track"><div class="stat-bar-fill exp" id="stats-exp-fill" style="width:0%;"></div></div>
+            <span class="stat-bar-num" id="stats-exp-num">0/100</span>
+        </div>
         <div class="stat-bar-row">
             <span class="stat-bar-label" style="color:#ff7675;">HP</span>
             <div class="stat-bar-track"><div class="stat-bar-fill hp" id="stats-hp-fill" style="width:100%;"></div></div>
@@ -367,6 +417,7 @@
             <span class="stat-bar-num" id="stats-mp-num">30/30</span>
         </div>
         <div class="stat-grid" id="stats-grid"></div>
+        <div class="gold-line" id="stats-weapon" style="color:#dfe6e9;">⚔️ 武器：空手</div>
         <div class="gold-line" id="stats-gold">🪙 金幣：50</div>
     </div>
     
@@ -417,12 +468,46 @@
         name: '無名的旅人',
         x: 50.0, y: 50.0, targetX: 50.0, targetY: 50.0, speed: 0.08, emoji: '⚔️', color: '#e74c3c',
         crop: { sx: 15, sy: 170, sw: 68, sh: 190 }, attack: null,
-        level: 1, hp: 100, maxHp: 100, mp: 30, maxMp: 30,
+        level: 1, exp: 0, expToNext: 100, hp: 100, maxHp: 100, mp: 30, maxMp: 30,
         stats: { str: 8, agi: 8, vit: 8, int: 8, dex: 8, luk: 8 },
         gold: 50,
+        equippedWeapon: null, // ⚔️ 目前裝備的武器（null 代表空手／徒手攻擊）
         hitCooldown: 0 // 被攻擊後的短暫無敵時間
     };
-    
+
+    // 📈 等級系統：升級所需經驗值曲線與升級處理
+    function calcExpToNext(level) {
+        return Math.floor(100 + (level - 1) * 80);
+    }
+
+    // 給予經驗值，若累積足夠會連續升級（處理一次擊殺多次升級的情況）
+    function gainExp(amount) {
+        player.exp += amount;
+        let leveledUp = false;
+        while (player.exp >= player.expToNext) {
+            player.exp -= player.expToNext;
+            player.level++;
+            player.expToNext = calcExpToNext(player.level);
+            leveledUp = true;
+
+            // 升級加成：提升六圍與HP/MP上限，並回滿HP/MP慶祝升級
+            player.stats.str++; player.stats.agi++; player.stats.vit++;
+            player.stats.int++; player.stats.dex++; player.stats.luk++;
+            player.maxHp += 20 + player.stats.vit * 2;
+            player.maxMp += 10 + player.stats.int * 2;
+            player.hp = player.maxHp;
+            player.mp = player.maxMp;
+        }
+        if (leveledUp) {
+            const playerPos = isoProject(player.x, player.y);
+            spawnDamagePopup(playerPos.x, playerPos.y - 90, `🎉 等級提升！Lv.${player.level}`, '#f1c40f', true);
+            renderStatsGrid();
+        }
+        updatePlayerStatusUI();
+        return leveledUp;
+    }
+
+
     let mapObjects = [];
     let monsters = [];
     let damagePopups = []; 
@@ -467,10 +552,50 @@
 
     function addToInventory(item) {
         if (!inventory[item.name]) {
-            inventory[item.name] = { emoji: item.emoji, count: 0, color: item.color };
+            inventory[item.name] = {
+                emoji: item.emoji, count: 0, color: item.color,
+                isWeapon: !!item.isWeapon, tier: item.tier || null,
+                atkMin: item.atkMin || 0, atkMax: item.atkMax || 0,
+                critBonus: item.critBonus || 0, sellPrice: item.sellPrice || null
+            };
         }
         inventory[item.name].count++;
         updateInventoryUI();
+    }
+
+    // ⚔️ 武器裝備區：依稀有度（顏色／等級）區分的武器設定表
+    // tier 由低到高：common(白) → uncommon(綠) → rare(藍) → epic(紫) → legendary(橙/金)
+    const WEAPON_TIERS = {
+        common:    { label: '普通', color: '#bdc3c7' },
+        uncommon:  { label: '優良', color: '#2ecc71' },
+        rare:      { label: '稀有', color: '#3498db' },
+        epic:      { label: '史詩', color: '#9b59b6' },
+        legendary: { label: '傳說', color: '#f39c12' }
+    };
+    const WEAPON_TABLE = [
+        { name: '生鏽小刀',   emoji: '🔪', tier: 'common',    weight: 30, atkMin: 3,  atkMax: 6,  critBonus: 0.00, sellPrice: 15 },
+        { name: '木劍',       emoji: '🗡️', tier: 'common',    weight: 30, atkMin: 4,  atkMax: 7,  critBonus: 0.00, sellPrice: 15 },
+        { name: '精鋼劍',     emoji: '⚔️', tier: 'uncommon',  weight: 18, atkMin: 8,  atkMax: 14, critBonus: 0.02, sellPrice: 45 },
+        { name: '獵鷹短弓',   emoji: '🏹', tier: 'uncommon',  weight: 18, atkMin: 9,  atkMax: 13, critBonus: 0.03, sellPrice: 45 },
+        { name: '符文長劍',   emoji: '🔱', tier: 'rare',      weight: 9,  atkMin: 16, atkMax: 24, critBonus: 0.05, sellPrice: 120 },
+        { name: '秘銀法杖',   emoji: '🪄', tier: 'rare',      weight: 9,  atkMin: 15, atkMax: 25, critBonus: 0.04, sellPrice: 120 },
+        { name: '黑曜巨劍',   emoji: '🗡️', tier: 'epic',      weight: 4,  atkMin: 28, atkMax: 40, critBonus: 0.10, sellPrice: 320 },
+        { name: '星辰法杖',   emoji: '🔮', tier: 'epic',      weight: 4,  atkMin: 26, atkMax: 42, critBonus: 0.10, sellPrice: 320 },
+        { name: '屠龍劍',     emoji: '⚔️', tier: 'legendary', weight: 1,  atkMin: 50, atkMax: 70, critBonus: 0.20, sellPrice: 900 },
+        { name: '混沌權杖',   emoji: '👑', tier: 'legendary', weight: 1,  atkMin: 48, atkMax: 74, critBonus: 0.22, sellPrice: 900 }
+    ];
+    const WEAPON_DROP_CHANCE = 0.18; // 每次擊殺有 18% 機率額外掉落武器
+
+    // 依可選的最低稀有度過濾武器表後，依權重隨機抽選一把武器
+    function rollWeaponDrop(minTierList) {
+        const pool = minTierList ? WEAPON_TABLE.filter(w => minTierList.includes(w.tier)) : WEAPON_TABLE;
+        const totalWeight = pool.reduce((sum, w) => sum + w.weight, 0);
+        let roll = Math.random() * totalWeight;
+        for (const w of pool) {
+            roll -= w.weight;
+            if (roll <= 0) return { ...w, color: WEAPON_TIERS[w.tier].color, isWeapon: true };
+        }
+        return { ...pool[0], color: WEAPON_TIERS[pool[0].tier].color, isWeapon: true };
     }
 
     function updateInventoryUI() {
@@ -483,11 +608,161 @@
             listEl.innerHTML = names.map(name => {
                 const it = inventory[name];
                 totalCount += it.count;
-                return `<div class="inv-item"><span class="inv-name"><span style="color:${it.color};">${it.emoji}</span> ${name}</span><span class="inv-count">x${it.count}</span></div>`;
+                if (it.isWeapon) {
+                    const tierInfo = WEAPON_TIERS[it.tier] || WEAPON_TIERS.common;
+                    const isEquipped = player.equippedWeapon && player.equippedWeapon.name === name;
+                    const equipBtn = isEquipped
+                        ? `<button class="inv-use-btn" data-unequip="${name}" style="background:#576574;">已裝備</button>`
+                        : `<button class="inv-equip-btn" data-equip="${name}">裝備</button>`;
+                    return `<div class="inv-item" style="border-left:4px solid ${tierInfo.color};">
+                        <span class="inv-name"><span style="color:${tierInfo.color};">${it.emoji}</span> ${name}
+                            <span class="inv-tier-tag" style="color:${tierInfo.color}; border-color:${tierInfo.color};">${tierInfo.label}</span>
+                        </span>
+                        <span class="inv-count">x${it.count}</span>${equipBtn}
+                    </div>`;
+                }
+                const isConsumable = !!CONSUMABLE_ITEMS[name];
+                const useBtn = isConsumable ? `<button class="inv-use-btn" data-use="${name}">使用</button>` : '';
+                return `<div class="inv-item"><span class="inv-name"><span style="color:${it.color};">${it.emoji}</span> ${name}</span><span class="inv-count">x${it.count}</span>${useBtn}</div>`;
             }).join('');
+            listEl.querySelectorAll('[data-use]').forEach(btn => {
+                btn.addEventListener('click', () => useInventoryItem(btn.dataset.use));
+            });
+            listEl.querySelectorAll('[data-equip]').forEach(btn => {
+                btn.addEventListener('click', () => equipWeapon(btn.dataset.equip));
+            });
+            listEl.querySelectorAll('[data-unequip]').forEach(btn => {
+                btn.addEventListener('click', () => unequipWeapon());
+            });
         }
         const bagCountEl = document.getElementById('bag-count');
         if (bagCountEl) bagCountEl.innerText = names.reduce((sum, n) => sum + inventory[n].count, 0);
+    }
+
+    // 🧪 使用儲物袋內的消耗品（藥水/藥草）：恢復HP或MP後從袋中扣除一份
+    function useInventoryItem(name) {
+        const def = CONSUMABLE_ITEMS[name];
+        if (!def || !inventory[name] || inventory[name].count <= 0) return;
+
+        if (def.effect === 'hp') {
+            player.hp = Math.min(player.maxHp, player.hp + def.amount);
+        } else {
+            player.mp = Math.min(player.maxMp, player.mp + def.amount);
+        }
+
+        inventory[name].count--;
+        if (inventory[name].count <= 0) delete inventory[name];
+
+        const playerPos = isoProject(player.x, player.y);
+        const label = def.effect === 'hp' ? `💚 HP +${def.amount}` : `🔵 MP +${def.amount}`;
+        spawnDamagePopup(playerPos.x, playerPos.y - 55, label, def.effect === 'hp' ? '#2ecc71' : '#74b9ff', false);
+
+        updateInventoryUI();
+        updatePlayerStatusUI();
+    }
+
+    // ⚔️ 裝備儲物袋內的武器：套用攻擊力與爆擊加成，不會從袋中扣除（可隨時卸下換裝）
+    function equipWeapon(name) {
+        const it = inventory[name];
+        if (!it || !it.isWeapon) return;
+        player.equippedWeapon = {
+            name: name, emoji: it.emoji, color: it.color, tier: it.tier,
+            atkMin: it.atkMin, atkMax: it.atkMax, critBonus: it.critBonus
+        };
+        const playerPos = isoProject(player.x, player.y);
+        spawnDamagePopup(playerPos.x, playerPos.y - 55, `⚔️ 裝備 ${name}`, it.color, true);
+        updateInventoryUI();
+        renderEquipPanel();
+        updatePlayerStatusUI();
+    }
+
+    // 卸下目前裝備的武器（回歸徒手攻擊）
+    function unequipWeapon() {
+        player.equippedWeapon = null;
+        updateInventoryUI();
+        renderEquipPanel();
+        updatePlayerStatusUI();
+    }
+
+    // 取得物品的販售價格：武器依其品項自帶售價，其餘物品沿用固定價目表
+    function getSellPrice(name) {
+        const it = inventory[name];
+        if (it && it.isWeapon && it.sellPrice) return it.sellPrice;
+        return SELL_PRICE[name] || 1;
+    }
+
+    // 販賣武器：若正在裝備中則先自動卸下，再從袋中扣除一份並取得金幣
+    function sellWeapon(name) {
+        if (!inventory[name] || inventory[name].count <= 0) return;
+        if (player.equippedWeapon && player.equippedWeapon.name === name) {
+            unequipWeapon();
+        }
+        const price = getSellPrice(name);
+        inventory[name].count--;
+        player.gold += price;
+        if (inventory[name].count <= 0) delete inventory[name];
+        updateInventoryUI();
+        updatePlayerStatusUI();
+        renderEquipPanel();
+    }
+
+    // 🗡️ 渲染「武器裝備區」面板：目前裝備 + 依稀有度顏色分類的擁有武器清單
+    function renderEquipPanel() {
+        const panel = document.getElementById('equip-panel');
+        if (!panel) return;
+        const listEl = document.getElementById('equip-list');
+        const curEl = document.getElementById('equip-current');
+
+        if (player.equippedWeapon) {
+            const w = player.equippedWeapon;
+            const tierInfo = WEAPON_TIERS[w.tier] || WEAPON_TIERS.common;
+            curEl.innerHTML = `
+                <div class="equip-current-box" style="border-color:${tierInfo.color};">
+                    <span style="font-size:20px;">${w.emoji}</span>
+                    <div class="equip-current-info">
+                        <div style="color:${tierInfo.color}; font-weight:bold;">${w.name}（${tierInfo.label}）</div>
+                        <div style="font-size:11px; color:#dfe6e9;">攻擊 +${w.atkMin}~${w.atkMax}・爆擊 +${Math.round(w.critBonus * 100)}%</div>
+                    </div>
+                    <button class="inv-sell-btn" id="equip-unequip-btn">卸下</button>
+                </div>`;
+            const unequipBtn = document.getElementById('equip-unequip-btn');
+            if (unequipBtn) unequipBtn.addEventListener('click', unequipWeapon);
+        } else {
+            curEl.innerHTML = `<div class="inv-empty">目前空手，尚未裝備任何武器</div>`;
+        }
+
+        const weaponNames = Object.keys(inventory).filter(n => inventory[n].isWeapon);
+        if (weaponNames.length === 0) {
+            listEl.innerHTML = '<div class="inv-empty">儲物袋內尚無武器，擊敗魔物或首領有機會掉落</div>';
+            return;
+        }
+        // 依稀有度（傳說→普通）排序顯示，讓高等級武器優先呈現
+        const tierOrder = ['legendary', 'epic', 'rare', 'uncommon', 'common'];
+        weaponNames.sort((a, b) => tierOrder.indexOf(inventory[a].tier) - tierOrder.indexOf(inventory[b].tier));
+
+        listEl.innerHTML = weaponNames.map(name => {
+            const it = inventory[name];
+            const tierInfo = WEAPON_TIERS[it.tier] || WEAPON_TIERS.common;
+            const isEquipped = player.equippedWeapon && player.equippedWeapon.name === name;
+            return `<div class="inv-item" style="border-left:4px solid ${tierInfo.color};">
+                <span class="inv-name"><span style="color:${tierInfo.color};">${it.emoji}</span> ${name}
+                    <span class="inv-tier-tag" style="color:${tierInfo.color}; border-color:${tierInfo.color};">${tierInfo.label}</span>
+                    <span class="inv-count">x${it.count}</span>
+                </span>
+                <span>
+                    ${isEquipped
+                        ? `<button class="inv-use-btn" style="background:#576574;" disabled>已裝備</button>`
+                        : `<button class="inv-equip-btn" data-eq="${name}">裝備</button>`}
+                    <button class="inv-sell-btn" data-esell="${name}">賣 💰${getSellPrice(name)}</button>
+                </span>
+            </div>`;
+        }).join('');
+        listEl.querySelectorAll('[data-eq]').forEach(btn => {
+            btn.addEventListener('click', () => equipWeapon(btn.dataset.eq));
+        });
+        listEl.querySelectorAll('[data-esell]').forEach(btn => {
+            btn.addEventListener('click', () => sellWeapon(btn.dataset.esell));
+        });
     }
 
     // RO 魔物種類設定表
@@ -497,6 +772,55 @@
         { name: "吸血蝙蝠", emoji: "🦇", maxHp: 100, speed: 0.025, color: "#57606f", atk: 8 },
         { name: "山兔", emoji: "🦊", maxHp: 140, speed: 0.010, color: "#f5cd79", atk: 7 }
     ];
+
+    // 👑 野外小王（菁英怪）設定表：沿用一般怪 emoji 家族但強化數值，頭上加冠冕標記
+    const MINIBOSS_TYPES = [
+        { name: "巨蛙沼澤霸主", emoji: "🐸", badge: "👑", maxHp: 720, speed: 0.008, color: "#27ae60", atk: 15 },
+        { name: "冰霜白熊王",   emoji: "🐻‍❄️", badge: "👑", maxHp: 600, speed: 0.014, color: "#74b9ff", atk: 20 },
+        { name: "骷髏軍團長",   emoji: "💀", badge: "👑", maxHp: 480, speed: 0.012, color: "#dfe6e9", atk: 13 },
+        { name: "深淵蝙蝠首領", emoji: "🦇", badge: "👑", maxHp: 420, speed: 0.05,  color: "#6c5ce7", atk: 18 },
+    ];
+    const MINIBOSS_SPAWN_CHANCE = 0.05; // 一般野外每次補怪有 5% 機率改生成小王
+
+    // 🏰 副本（Dungeon）設定表：portalTo 為傳送後的固定座標，boss 重用既有職業立繪並套用染色濾鏡
+    const DUNGEON_ZONES = [
+        {
+            id: "swamp", name: "沼澤深處", portalEmoji: "🌀", labelEmoji: "🌀",
+            npcName: "沼澤嚮導", guideJob: "doram", guideGender: "f",
+            portalTo: { x: 500, y: 500 },
+            mobPool: [{ name: "巨型毒蘑菇", emoji: "🍄", maxHp: 260, speed: 0.012, color: "#9b59b6", atk: 14 }],
+            boss: {
+                name: "墮落商隊首領", spriteJob: "merchant", spriteGender: "m",
+                tint: "hue-rotate(255deg) saturate(1.6) brightness(0.85)",
+                badge: "👑", maxHp: 2200, atk: 30, color: "#8e44ad"
+            }
+        },
+        {
+            id: "graveyard", name: "荒蕪墓地", portalEmoji: "🌀", labelEmoji: "🌀",
+            npcName: "墓地看守", guideJob: "ninja", guideGender: "m",
+            portalTo: { x: -500, y: 500 },
+            mobPool: [{ name: "亡靈蝙蝠", emoji: "🦇", maxHp: 150, speed: 0.05, color: "#57606f", atk: 12 }],
+            boss: {
+                name: "墮落劍聖", spriteJob: "swordsman", spriteGender: "m",
+                tint: "hue-rotate(-10deg) saturate(2) brightness(0.75)",
+                badge: "🔥", maxHp: 2600, atk: 35, color: "#c0392b"
+            }
+        },
+        {
+            id: "frostcave", name: "冰霜洞窟", portalEmoji: "🌀", labelEmoji: "🌀",
+            npcName: "冰洞探索者", guideJob: "archer", guideGender: "f",
+            portalTo: { x: 500, y: -500 },
+            mobPool: [{ name: "冰霜山兔", emoji: "🦊", maxHp: 200, speed: 0.015, color: "#74b9ff", atk: 11 }],
+            boss: {
+                name: "墮落冰法師", spriteJob: "mage", spriteGender: "f",
+                tint: "hue-rotate(150deg) saturate(1.5) brightness(0.9)",
+                badge: "❄️", maxHp: 2000, atk: 40, color: "#00cec9"
+            }
+        },
+    ];
+    let currentDungeon = null; // 目前所在副本（null 代表在主世界）
+    let dungeonBossSpawned = false;
+    let dungeonCleared = false;
 
     // 🎯 各職業攻擊方式／距離／傷害／冷卻設定表
     // type: melee(近戰貼身) / ranged(遠程箭矢彈藥) / magic(遠程魔法)
@@ -539,13 +863,21 @@
     }
 
     // 🎁 物品變賣價格表（賣給雜貨商）
-    const SELL_PRICE = { '藥草': 2, '獸皮': 4, '骨頭': 3, '羽毛': 5, '藥水': 6, '寶石': 25, '傳說卷軸': 100 };
+    const SELL_PRICE = { '藥草': 2, '獸皮': 4, '骨頭': 3, '羽毛': 5, '藥水': 6, '寶石': 25, '傳說卷軸': 100, 'HP藥水': 8, 'MP藥水': 8 };
 
-    // 🛒 雜貨商販售品項
+    // 🛒 雜貨商販售品項：購買後會放進儲物袋，而非立即使用
     const SHOP_BUY_ITEMS = [
-        { name: 'HP藥水', emoji: '🧪', cost: 20, effect: 'hp', amount: 50 },
-        { name: 'MP藥水', emoji: '🔵', cost: 20, effect: 'mp', amount: 40 },
+        { name: 'HP藥水', emoji: '🧪', cost: 20, effect: 'hp', amount: 50, color: '#ff6b6b' },
+        { name: 'MP藥水', emoji: '🔵', cost: 20, effect: 'mp', amount: 40, color: '#74b9ff' },
     ];
+
+    // 🧪 可使用道具效果對照表：涵蓋購買的藥水與野外掉落的消耗品
+    const CONSUMABLE_ITEMS = {
+        'HP藥水': { effect: 'hp', amount: 50 },
+        'MP藥水': { effect: 'mp', amount: 40 },
+        '藥水':   { effect: 'hp', amount: 30 }, // 野外掉落品，效果較弱
+        '藥草':   { effect: 'hp', amount: 15 },
+    };
     const INN_REST_COST = 20; // 旅館完整恢復HP/MP的費用
 
     let npcs = []; // 安全區內的NPC（雜貨商／旅館老闆）
@@ -627,6 +959,11 @@
         player.maxMp = sp.baseMp + sp.int * 5;
         player.hp = player.maxHp;
         player.mp = player.maxMp;
+        player.level = 1;
+        player.exp = 0;
+        player.expToNext = calcExpToNext(1);
+        player.equippedWeapon = null;
+        inventory = {};
 
         const atkTypeLabel = player.attack.type === 'melee' ? '近戰' : (player.attack.type === 'ranged' ? '遠程' : '魔法');
         document.getElementById('ui-job').innerText = `職業: ${selectedJob.name} ${selectedJob.emoji}（${atkTypeLabel}・${player.attack.name}）`;
@@ -634,6 +971,8 @@
 
         setupNpcs();
         renderStatsGrid();
+        updateInventoryUI();
+        renderEquipPanel();
         updatePlayerStatusUI();
         initGame();
     });
@@ -665,7 +1004,21 @@
         e.stopPropagation();
         const isOpen = inventoryPanel.style.display === 'block';
         inventoryPanel.style.display = isOpen ? 'none' : 'block';
+        if (equipPanel) equipPanel.style.display = 'none';
     });
+
+    // ⚔️ 武器裝備區面板開關
+    const equipBtn = document.getElementById('btn-equip-toggle');
+    const equipPanel = document.getElementById('equip-panel');
+    if (equipBtn && equipPanel) {
+        equipBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = equipPanel.style.display === 'block';
+            equipPanel.style.display = isOpen ? 'none' : 'block';
+            if (isOpen === false) renderEquipPanel();
+            inventoryPanel.style.display = 'none';
+        });
+    }
 
     // 屬性面板開關
     const statsBtn = document.getElementById('btn-stats-toggle');
@@ -719,6 +1072,10 @@
             !savePanel.contains(e.target) && !saveBtn.contains(e.target)) {
             savePanel.style.display = 'none';
         }
+        if (equipPanel && equipPanel.style.display === 'block' &&
+            !equipPanel.contains(e.target) && !equipBtn.contains(e.target)) {
+            equipPanel.style.display = 'none';
+        }
     });
 
     // ============================================================
@@ -738,11 +1095,14 @@
                 y: player.y,
                 gold: player.gold,
                 level: player.level,
+                exp: player.exp,
+                expToNext: player.expToNext,
                 hp: player.hp,
                 maxHp: player.maxHp,
                 mp: player.mp,
                 maxMp: player.maxMp,
-                stats: player.stats
+                stats: player.stats,
+                equippedWeapon: player.equippedWeapon
             },
             inventory: inventory,
             killedCount: killedCount
@@ -845,6 +1205,8 @@
         player.mp = typeof savedPlayer.mp === 'number' ? Math.min(savedPlayer.mp, player.maxMp) : player.maxMp;
         player.gold = typeof savedPlayer.gold === 'number' ? savedPlayer.gold : 50;
         player.level = savedPlayer.level || 1;
+        player.expToNext = typeof savedPlayer.expToNext === 'number' ? savedPlayer.expToNext : calcExpToNext(player.level);
+        player.exp = typeof savedPlayer.exp === 'number' ? savedPlayer.exp : 0;
         player.name = savedPlayer.name || player.name || '無名的旅人';
         player.x = typeof savedPlayer.x === 'number' ? savedPlayer.x : 50.0;
         player.y = typeof savedPlayer.y === 'number' ? savedPlayer.y : 50.0;
@@ -853,6 +1215,7 @@
         player.hitCooldown = 0;
 
         inventory = data.inventory || {};
+        player.equippedWeapon = savedPlayer.equippedWeapon || null;
         killedCount = data.killedCount || 0;
 
         const atkTypeLabel = player.attack.type === 'melee' ? '近戰' : (player.attack.type === 'ranged' ? '遠程' : '魔法');
@@ -863,6 +1226,7 @@
         setupNpcs();
         renderStatsGrid();
         updateInventoryUI();
+        renderEquipPanel();
         updatePlayerStatusUI();
 
         if (savePanel) savePanel.style.display = 'none';
@@ -913,7 +1277,7 @@
         return getJobCrop(jobKey, gender);
     }
 
-    // 🏘️ 建立安全區內的NPC（雜貨商、旅館老闆）
+    // 🏘️ 建立安全區內的NPC（雜貨商、旅館老闆、三座副本傳送門守衛）
     function setupNpcs() {
         const shopCrop = pickNpcCrop('merchant', 'f');
         const innCrop = pickNpcCrop('acolyte', 'm');
@@ -929,6 +1293,20 @@
                 crop: innCrop, spriteCanvas: innCrop ? extractSprite(innCrop.sx, innCrop.sy, innCrop.sw, innCrop.sh) : null
             }
         ];
+
+        // 三座副本傳送門守衛，環繞安全區排開
+        const portalOffsets = [
+            { x: 0, y: 5 }, { x: -5, y: -3 }, { x: 5, y: -3 }
+        ];
+        DUNGEON_ZONES.forEach((zone, i) => {
+            const gCrop = pickNpcCrop(zone.guideJob, zone.guideGender);
+            npcs.push({
+                id: 'portal-' + zone.id, role: 'portal', dungeonId: zone.id,
+                name: zone.npcName, labelEmoji: zone.portalEmoji,
+                x: SAFE_ZONE.x + portalOffsets[i].x, y: SAFE_ZONE.y + portalOffsets[i].y,
+                crop: gCrop, spriteCanvas: gCrop ? extractSprite(gCrop.sx, gCrop.sy, gCrop.sw, gCrop.sh) : null
+            });
+        });
     }
 
     // 更新畫面上 HP / MP / 金幣 顯示（每幀更新，保持輕量）
@@ -959,6 +1337,34 @@
         if (statsMpNum) statsMpNum.innerText = `${Math.ceil(player.mp)}/${player.maxMp}`;
         const statsGold = document.getElementById('stats-gold');
         if (statsGold) statsGold.innerText = `🪙 金幣：${player.gold}`;
+
+        // 屬性面板同步顯示目前裝備的武器
+        const statsWeapon = document.getElementById('stats-weapon');
+        if (statsWeapon) {
+            if (player.equippedWeapon) {
+                const w = player.equippedWeapon;
+                const tierInfo = WEAPON_TIERS[w.tier] || WEAPON_TIERS.common;
+                statsWeapon.innerHTML = `⚔️ 武器：<span style="color:${tierInfo.color};">${w.emoji} ${w.name}（${tierInfo.label}）</span>`;
+            } else {
+                statsWeapon.innerText = '⚔️ 武器：空手';
+            }
+        }
+
+        // 等級與經驗值條同步更新（左上角UI與屬性面板）
+        const expPct = Math.max(0, Math.min(100, (player.exp / player.expToNext) * 100));
+        const uiLevel = document.getElementById('ui-level');
+        const expFill = document.getElementById('exp-bar-fill');
+        const expNum = document.getElementById('exp-bar-num');
+        if (uiLevel) uiLevel.innerText = `Lv.${player.level}`;
+        if (expFill) expFill.style.width = expPct + '%';
+        if (expNum) expNum.innerText = `${Math.floor(player.exp)}/${player.expToNext}`;
+
+        const statsLevel = document.getElementById('stats-level');
+        const statsExpFill = document.getElementById('stats-exp-fill');
+        const statsExpNum = document.getElementById('stats-exp-num');
+        if (statsLevel) statsLevel.innerText = `Lv.${player.level}`;
+        if (statsExpFill) statsExpFill.style.width = expPct + '%';
+        if (statsExpNum) statsExpNum.innerText = `${Math.floor(player.exp)}/${player.expToNext}`;
     }
 
     // 靜態六大屬性格線（STR/AGI/VIT/INT/DEX/LUK），僅在選定職業時渲染一次即可
@@ -999,6 +1405,19 @@
     });
 
     function openNpcModal(npc) {
+        if (npc.role === 'portal') {
+            const zone = DUNGEON_ZONES.find(z => z.id === npc.dungeonId);
+            document.getElementById('npc-modal-title').innerText = `${zone.portalEmoji} ${npc.name}`;
+            document.getElementById('npc-modal-sub').innerText = `是否要傳送進入副本「${zone.name}」？內有強化菁英怪與首領駐守。`;
+            renderPortalModal(zone);
+            npcModalOverlay.style.display = 'flex';
+            return;
+        }
+        if (npc.role === 'return') {
+            npcModalOverlay.style.display = 'none';
+            returnToTown();
+            return;
+        }
         document.getElementById('npc-modal-title').innerText = npc.role === 'shop' ? '🛒 雜貨商' : '🏨 旅店老闆';
         document.getElementById('npc-modal-sub').innerText = npc.role === 'shop'
             ? '歡迎光臨，要買點什麼、或賣點戰利品嗎？'
@@ -1008,14 +1427,78 @@
         npcModalOverlay.style.display = 'flex';
     }
 
+    function renderPortalModal(zone) {
+        document.getElementById('npc-modal-gold').parentElement.style.display = 'none';
+        const body = document.getElementById('npc-modal-body');
+        body.innerHTML = `
+            <div class="npc-row">
+                <span class="npc-row-name">${zone.mobPool[0].emoji} 雜兵：${zone.mobPool[0].name}</span>
+            </div>
+            <div class="npc-row">
+                <span class="npc-row-name">${zone.boss.badge} 首領：${zone.boss.name}</span>
+            </div>
+            <div class="npc-row">
+                <button class="npc-btn buy" id="dungeon-enter-btn">🌀 傳送進入</button>
+            </div>
+        `;
+        document.getElementById('dungeon-enter-btn').addEventListener('click', () => {
+            npcModalOverlay.style.display = 'none';
+            enterDungeon(zone.id);
+        });
+    }
+
+    // 🌀 進入副本：記錄回程座標、清空目前怪物、依副本雜兵表與首領重新生成
+    let returnPoint = { x: SAFE_ZONE.x, y: SAFE_ZONE.y };
+    function enterDungeon(zoneId) {
+        const zone = DUNGEON_ZONES.find(z => z.id === zoneId);
+        if (!zone) return;
+        returnPoint = { x: player.x, y: player.y };
+        currentDungeon = zone;
+        dungeonBossSpawned = false;
+        dungeonCleared = false;
+        targetMonster = null;
+        monsters = [];
+        mapObjects = [];
+        player.x = zone.portalTo.x; player.y = zone.portalTo.y;
+        player.targetX = player.x; player.targetY = player.y;
+
+        // 回程傳送門 NPC（永遠站在副本入口處）
+        npcs = npcs.filter(n => n.role !== 'return');
+        npcs.push({
+            id: 'return-portal', role: 'return', name: '🚪 返回城鎮', labelEmoji: '🚪',
+            x: zone.portalTo.x, y: zone.portalTo.y + 2, crop: null, spriteCanvas: null
+        });
+
+        document.getElementById('ui-status').innerText = `狀態: 已進入副本「${zone.name}」`;
+        document.getElementById('ui-status').style.color = "#e84393";
+        refreshWorldEntities();
+    }
+
+    // 🚪 返回城鎮：還原安全區NPC、清空副本怪物
+    function returnToTown() {
+        currentDungeon = null;
+        dungeonBossSpawned = false;
+        dungeonCleared = false;
+        targetMonster = null;
+        monsters = [];
+        mapObjects = [];
+        player.x = returnPoint.x; player.y = returnPoint.y;
+        player.targetX = player.x; player.targetY = player.y;
+        setupNpcs();
+        document.getElementById('ui-status').innerText = "狀態: 已返回城鎮";
+        document.getElementById('ui-status').style.color = "#2ecc71";
+        refreshWorldEntities();
+    }
+
     function renderShopModal() {
+        document.getElementById('npc-modal-gold').parentElement.style.display = 'block';
         document.getElementById('npc-modal-gold').innerText = player.gold;
         const body = document.getElementById('npc-modal-body');
         let html = '<div class="npc-section-title">🛍️ 購買藥品</div>';
         SHOP_BUY_ITEMS.forEach(item => {
             const canAfford = player.gold >= item.cost;
             html += `<div class="npc-row">
-                <span class="npc-row-name">${item.emoji} ${item.name}（+${item.amount} ${item.effect === 'hp' ? 'HP' : 'MP'}）</span>
+                <span class="npc-row-name">${item.emoji} ${item.name}（回復${item.amount} ${item.effect === 'hp' ? 'HP' : 'MP'}・🎒放入袋中）</span>
                 <button class="npc-btn buy" ${canAfford ? '' : 'disabled'} data-buy="${item.name}">💰${item.cost}</button>
             </div>`;
         });
@@ -1027,9 +1510,10 @@
         } else {
             names.forEach(name => {
                 const it = inventory[name];
-                const price = SELL_PRICE[name] || 1;
+                const price = getSellPrice(name);
+                const equippedTag = (it.isWeapon && player.equippedWeapon && player.equippedWeapon.name === name) ? ' (裝備中，賣出將自動卸下)' : '';
                 html += `<div class="npc-row">
-                    <span class="npc-row-name"><span style="color:${it.color};">${it.emoji}</span> ${name} x${it.count}</span>
+                    <span class="npc-row-name"><span style="color:${it.color};">${it.emoji}</span> ${name} x${it.count}${equippedTag}</span>
                     <button class="npc-btn sell" data-sell="${name}">賣 💰${price}</button>
                 </div>`;
             });
@@ -1048,24 +1532,29 @@
         const item = SHOP_BUY_ITEMS.find(i => i.name === name);
         if (!item || player.gold < item.cost) return;
         player.gold -= item.cost;
-        if (item.effect === 'hp') player.hp = Math.min(player.maxHp, player.hp + item.amount);
-        else player.mp = Math.min(player.maxMp, player.mp + item.amount);
+        // 購買的藥水放進儲物袋，之後可從🎒儲物袋面板按「使用」隨時飲用
+        addToInventory({ name: item.name, emoji: item.emoji, color: item.color });
         updatePlayerStatusUI();
         renderShopModal();
     }
 
     function sellInventoryItem(name) {
         if (!inventory[name] || inventory[name].count <= 0) return;
-        const price = SELL_PRICE[name] || 1;
+        if (inventory[name].isWeapon && player.equippedWeapon && player.equippedWeapon.name === name) {
+            unequipWeapon();
+        }
+        const price = getSellPrice(name);
         inventory[name].count--;
         player.gold += price;
         if (inventory[name].count <= 0) delete inventory[name];
         updateInventoryUI();
         updatePlayerStatusUI();
+        renderEquipPanel();
         renderShopModal();
     }
 
     function renderInnModal() {
+        document.getElementById('npc-modal-gold').parentElement.style.display = 'block';
         document.getElementById('npc-modal-gold').innerText = player.gold;
         const body = document.getElementById('npc-modal-body');
         const canAfford = player.gold >= INN_REST_COST;
@@ -1118,7 +1607,8 @@
 
         monsters = monsters.filter(m => Math.hypot(m.x - player.x, m.y - player.y) < RENDER_RANGE + 5);
         let monsterTries = 0;
-        while (monsters.length < 8 && monsterTries < 200) {
+        const spawnCap = currentDungeon ? 5 : 8;
+        while (monsters.length < spawnCap && monsterTries < 200) {
             monsterTries++;
             let mX = pX + Math.floor(Math.random() * (RENDER_RANGE * 1.6) - RENDER_RANGE * 0.8);
             let mY = pY + Math.floor(Math.random() * (RENDER_RANGE * 1.6) - RENDER_RANGE * 0.8);
@@ -1126,13 +1616,48 @@
             // 避免怪物出生在深河裡，或跑進安全區(村莊)攻擊NPC與玩家
             let terr = getTerrainAt(mX, mY);
             if (terr.type !== 'river' && !isInSafeZone(mX, mY)) {
-                let type = MONSTER_TYPES[Math.floor(Math.random() * MONSTER_TYPES.length)];
-                monsters.push({
-                    id: Math.random(), x: mX, y: mY, tx: mX, ty: mY,
-                    name: type.name, emoji: type.emoji, hp: type.maxHp, maxHp: type.maxHp,
-                    speed: type.speed, color: type.color, atk: type.atk, attackCooldown: 0
-                });
+                if (currentDungeon) {
+                    // 副本內：僅生成該副本專屬雜兵
+                    let type = currentDungeon.mobPool[Math.floor(Math.random() * currentDungeon.mobPool.length)];
+                    monsters.push({
+                        id: Math.random(), x: mX, y: mY, tx: mX, ty: mY,
+                        name: type.name, emoji: type.emoji, hp: type.maxHp, maxHp: type.maxHp,
+                        speed: type.speed, color: type.color, atk: type.atk, attackCooldown: 0
+                    });
+                } else if (Math.random() < MINIBOSS_SPAWN_CHANCE) {
+                    // 野外小王（菁英怪）
+                    let type = MINIBOSS_TYPES[Math.floor(Math.random() * MINIBOSS_TYPES.length)];
+                    monsters.push({
+                        id: Math.random(), x: mX, y: mY, tx: mX, ty: mY,
+                        name: type.name, emoji: type.emoji, badge: type.badge, isMiniboss: true,
+                        hp: type.maxHp, maxHp: type.maxHp,
+                        speed: type.speed, color: type.color, atk: type.atk, attackCooldown: 0
+                    });
+                } else {
+                    let type = MONSTER_TYPES[Math.floor(Math.random() * MONSTER_TYPES.length)];
+                    monsters.push({
+                        id: Math.random(), x: mX, y: mY, tx: mX, ty: mY,
+                        name: type.name, emoji: type.emoji, hp: type.maxHp, maxHp: type.maxHp,
+                        speed: type.speed, color: type.color, atk: type.atk, attackCooldown: 0
+                    });
+                }
             }
+        }
+
+        // 副本首領：只在副本內生成一次，重用職業立繪並套用染色濾鏡
+        if (currentDungeon && !dungeonBossSpawned) {
+            dungeonBossSpawned = true;
+            const b = currentDungeon.boss;
+            const bCrop = pickNpcCrop(b.spriteJob, b.spriteGender);
+            monsters.push({
+                id: Math.random(),
+                x: currentDungeon.portalTo.x + 4, y: currentDungeon.portalTo.y - 4,
+                tx: currentDungeon.portalTo.x + 4, ty: currentDungeon.portalTo.y - 4,
+                name: b.name, emoji: '👤', badge: b.badge, isBoss: true,
+                hp: b.maxHp, maxHp: b.maxHp, speed: 0.01, color: b.color, atk: b.atk, attackCooldown: 0,
+                crop: bCrop, spriteCanvas: bCrop ? extractSprite(bCrop.sx, bCrop.sy, bCrop.sw, bCrop.sh) : null,
+                tint: b.tint
+            });
         }
     }
 
@@ -1289,8 +1814,12 @@
 
                 if (attackCooldown === 0) {
                     attackCooldown = atk.cooldown;
-                    let isCrit = Math.random() < atk.critChance;
+                    // ⚔️ 若有裝備武器，額外加算武器攻擊力與爆擊率加成
+                    const weapon = player.equippedWeapon;
+                    const effectiveCrit = atk.critChance + (weapon ? weapon.critBonus : 0);
+                    let isCrit = Math.random() < effectiveCrit;
                     let baseDamage = atk.dmgMin + Math.random() * (atk.dmgMax - atk.dmgMin);
+                    if (weapon) baseDamage += weapon.atkMin + Math.random() * (weapon.atkMax - weapon.atkMin);
                     let damage = Math.floor(isCrit ? baseDamage * 1.6 : baseDamage);
 
                     let monsterPos = isoProject(targetMonster.x, targetMonster.y);
@@ -1307,7 +1836,10 @@
                     spawnDamagePopup(monsterPos.x, monsterPos.y - 20, damage, isCrit ? '#f1c40f' : '#ff7675', isCrit);
 
                     if (targetMonster.hp <= 0) {
-                        spawnDamagePopup(monsterPos.x, monsterPos.y - 45, "+99 EXP", "#2ecc71", false);
+                        const isEliteKill = targetMonster.isMiniboss || targetMonster.isBoss;
+                        const expGain = targetMonster.isBoss ? 2500 : (targetMonster.isMiniboss ? 888 : 99);
+                        spawnDamagePopup(monsterPos.x, monsterPos.y - 45, `+${expGain} EXP`, "#2ecc71", false);
+                        gainExp(expGain);
 
                         // 🎁 隨機掉落物品：金幣直接進入玩家金幣，其餘物品收進儲物袋
                         const dropped = rollItemDrop();
@@ -1320,6 +1852,37 @@
                                 addToInventory(dropped);
                                 spawnDamagePopup(monsterPos.x, monsterPos.y - 65, `${dropped.emoji} ${dropped.name} +1`, dropped.color, false);
                             }
+                        }
+
+                        // ⚔️ 一般魔物也有機率額外掉落武器（普通～稀有為主）
+                        if (!isEliteKill && Math.random() < WEAPON_DROP_CHANCE) {
+                            const droppedWeapon = rollWeaponDrop(['common', 'uncommon', 'rare']);
+                            addToInventory(droppedWeapon);
+                            const tierInfo = WEAPON_TIERS[droppedWeapon.tier];
+                            spawnDamagePopup(monsterPos.x, monsterPos.y - 75, `${droppedWeapon.emoji} ${droppedWeapon.name}（${tierInfo.label}）+1`, tierInfo.color, true);
+                        }
+
+                        // 👑 小王與副本首領：加碼金幣獎勵，並保證掉落一份稀有戰利品＋一把高等級武器
+                        if (isEliteKill) {
+                            const bonusGold = targetMonster.isBoss ? 300 : 100;
+                            player.gold += bonusGold;
+                            spawnDamagePopup(monsterPos.x, monsterPos.y - 85, `🪙 金幣 +${bonusGold}`, '#f1c40f', true);
+                            const guaranteed = targetMonster.isBoss ? ITEM_TABLE[ITEM_TABLE.length - 1] : ITEM_TABLE[ITEM_TABLE.length - 2];
+                            addToInventory(guaranteed);
+                            spawnDamagePopup(monsterPos.x, monsterPos.y - 105, `${guaranteed.emoji} ${guaranteed.name} +1`, guaranteed.color, true);
+
+                            // 首領保證掉落傳說／史詩武器，小王保證掉落史詩／稀有武器
+                            const eliteWeaponTiers = targetMonster.isBoss ? ['legendary', 'epic'] : ['epic', 'rare'];
+                            const eliteWeapon = rollWeaponDrop(eliteWeaponTiers);
+                            addToInventory(eliteWeapon);
+                            const eliteTierInfo = WEAPON_TIERS[eliteWeapon.tier];
+                            spawnDamagePopup(monsterPos.x, monsterPos.y - 125, `${eliteWeapon.emoji} ${eliteWeapon.name}（${eliteTierInfo.label}）+1`, eliteTierInfo.color, true);
+                            updatePlayerStatusUI();
+                        }
+                        if (targetMonster.isBoss) {
+                            dungeonCleared = true;
+                            document.getElementById('ui-status').innerText = `狀態: 首領已擊敗！可從 🚪 傳送門返回城鎮`;
+                            document.getElementById('ui-status').style.color = "#f1c40f";
                         }
 
                         monsters = monsters.filter(m => m.id !== targetMonster.id);
@@ -1509,23 +2072,47 @@
                 ctx.font = `${Math.round(11 * viewZoom)}px Arial`; ctx.fillStyle = '#55efc4'; ctx.textAlign = 'center';
                 ctx.fillText(isAutoCombat ? '🤖 AUTO' : '▼ 冒險者', pos.x, pos.y - (22 * viewZoom));
             } else if (obj.type === 'monster') {
-                ctx.beginPath();
-                ctx.ellipse(pos.x, pos.y, 13 * viewZoom, 6.5 * viewTilt * viewZoom, 0, 0, Math.PI * 2);
-                ctx.fillStyle = (obj.color || '#ff7675') + '55'; ctx.fill();
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = obj.color || '#ff7675'; ctx.stroke();
-                
-                ctx.font = `${Math.round(24 * viewZoom)}px Arial`; ctx.textAlign = 'center';
-                ctx.fillText(obj.emoji, pos.x, pos.y - spriteYOffset);
+                const isEliteLike = obj.isMiniboss || obj.isBoss;
+                const bodyScale = obj.isBoss ? 1.9 : (obj.isMiniboss ? 1.5 : 1);
 
-                if (obj.hp < obj.maxHp) {
-                    let barW = 26 * viewZoom;
-                    let barH = 3 * viewZoom;
+                ctx.beginPath();
+                ctx.ellipse(pos.x, pos.y, 13 * viewZoom * bodyScale, 6.5 * viewTilt * viewZoom * bodyScale, 0, 0, Math.PI * 2);
+                ctx.fillStyle = (obj.color || '#ff7675') + '55'; ctx.fill();
+                ctx.lineWidth = isEliteLike ? 3 : 2;
+                ctx.strokeStyle = isEliteLike ? '#f1c40f' : (obj.color || '#ff7675'); ctx.stroke();
+
+                if (obj.isBoss && obj.spriteCanvas) {
+                    // 首領：重用職業立繪，套用染色濾鏡呈現「墮落」造型
+                    const destH = 62 * viewZoom * bodyScale;
+                    const destW = destH * (obj.crop.sw / obj.crop.sh);
+                    ctx.filter = obj.tint || 'none';
+                    ctx.drawImage(
+                        obj.spriteCanvas, 0, 0, obj.crop.sw, obj.crop.sh,
+                        pos.x - destW / 2, pos.y - destH - spriteYOffset + (8 * viewZoom), destW, destH
+                    );
+                    ctx.filter = 'none';
+                } else {
+                    ctx.font = `${Math.round(24 * viewZoom * bodyScale)}px Arial`; ctx.textAlign = 'center';
+                    ctx.fillText(obj.emoji, pos.x, pos.y - spriteYOffset);
+                }
+
+                // 小王／首領：頭頂顯示冠冕標記與名稱
+                if (isEliteLike) {
+                    ctx.font = `${Math.round(20 * viewZoom)}px Arial`; ctx.textAlign = 'center';
+                    ctx.fillText(obj.badge || '👑', pos.x, pos.y - (48 * viewZoom * bodyScale));
+                    ctx.font = `bold ${Math.round(11 * viewZoom)}px Arial`; ctx.fillStyle = '#f1c40f';
+                    ctx.fillText(obj.name, pos.x, pos.y - (34 * viewZoom * bodyScale));
+                }
+
+                if (obj.hp < obj.maxHp || isEliteLike) {
+                    let barW = (isEliteLike ? 40 : 26) * viewZoom;
+                    let barH = (isEliteLike ? 4 : 3) * viewZoom;
                     let hpRatio = Math.max(0, obj.hp / obj.maxHp);
+                    let barY = pos.y - (26 * viewZoom * bodyScale);
                     ctx.fillStyle = 'rgba(0,0,0,0.5)';
-                    ctx.fillRect(pos.x - barW/2, pos.y - (26 * viewZoom), barW, barH);
-                    ctx.fillStyle = '#ff7675';
-                    ctx.fillRect(pos.x - barW/2, pos.y - (26 * viewZoom), barW * hpRatio, barH);
+                    ctx.fillRect(pos.x - barW/2, barY, barW, barH);
+                    ctx.fillStyle = isEliteLike ? '#f1c40f' : '#ff7675';
+                    ctx.fillRect(pos.x - barW/2, barY, barW * hpRatio, barH);
                 }
             } else if (obj.type === 'npc') {
                 ctx.beginPath();
